@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f766e" />
+  <title>MangueVivo · Sentinela dos Canais (RMR)</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="/icon.svg" alt="MangueVivo" class="brand-icon" />
+      <div>
+        <h1>MangueVivo</h1>
+        <p>Sentinela dos Canais · RMR</p>
+      </div>
+    </div>
+    <div class="status-group">
+      <span id="connectionBadge" class="pill pill-online">● Online</span>
+      <button id="syncQueueBtn" class="pill pill-queue hidden" type="button">
+        ⏳ <span id="queueCount">0</span> offline
+      </button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="map-column">
+      <div class="kpi-strip">
+        <div class="kpi-card">
+          <span class="kpi-label">Pontos Mapeados</span>
+          <strong id="kpiTotal">0</strong>
+        </div>
+        <div class="kpi-card kpi-critical">
+          <span class="kpi-label">Risco Crítico</span>
+          <strong id="kpiCritical">0</strong>
+        </div>
+        <div class="kpi-card kpi-community">
+          <span class="kpi-label">Confirmações</span>
+          <strong id="kpiConfirmations">0</strong>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="filter-chips" role="group" aria-label="Filtrar por gravidade">
+          <button class="chip active" data-severity="">Todos</button>
+          <button class="chip" data-severity="critica">🔴 Crítico</button>
+          <button class="chip" data-severity="media">🟠 Médio</button>
+          <button class="chip" data-severity="baixa">🟡 Baixo</button>
+        </div>
+        <input
+          id="searchNeighborhood"
+          type="search"
+          placeholder="Buscar bairro (ex.: Ibura, Arruda, Coque)..."
+          aria-label="Buscar bairro"
+        />
+      </div>
+
+      <div class="map-wrapper">
+        <div id="map" aria-label="Mapa interativo de pontos críticos da RMR"></div>
+        <div class="map-cta-bar">
+          <button id="openReportBtn" class="btn btn-primary btn-lg" type="button">
+            📸 Registrar Ponto Crítico
+          </button>
+          <button id="quickDemoBtn" class="btn btn-secondary" type="button" title="Simular envio ao vivo no palco">
+            🎬 Demo Palco
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="side-column">
+      <section id="detailPanel" class="card detail-panel hidden" aria-live="polite">
+        <div class="detail-header">
+          <div>
+            <span id="detailSeverityBadge" class="severity-badge">CRÍTICA</span>
+            <span id="detailSourceBadge" class="source-badge">IA Gemini</span>
+          </div>
+          <button id="closeDetailBtn" class="icon-btn" type="button" aria-label="Fechar detalhes">✕</button>
+        </div>
+
+        <h2 id="detailCategory">Canal entupido</h2>
+        <p id="detailLocation" class="meta-line">Canal do Arruda · GPS</p>
+
+        <img id="detailPhoto" class="detail-photo hidden" alt="Foto do ponto crítico" />
+
+        <div class="info-block">
+          <h3>Diagnóstico Visual da IA</h3>
+          <p id="detailSummary"></p>
+        </div>
+
+        <div class="info-block guide-block">
+          <div class="block-header">
+            <h3>🛡️ Guia Preventivo para a Comunidade</h3>
+            <button id="speakGuideBtn" class="btn btn-sm btn-outline" type="button">🔊 Ouvir</button>
+          </div>
+          <p id="detailGuide"></p>
+        </div>
+
+        <div class="info-block ticket-block">
+          <div class="block-header">
+            <h3>📄 Ofício Técnico (EMLURB / Defesa Civil)</h3>
+            <div class="btn-row">
+              <button id="copyTicketBtn" class="btn btn-sm btn-outline" type="button">📋 Copiar</button>
+              <button id="whatsappTicketBtn" class="btn btn-sm btn-whatsapp" type="button">📲 WhatsApp</button>
+            </div>
+          </div>
+          <pre id="detailTicket" class="ticket-pre"></pre>
+        </div>
+
+        <div class="detail-footer">
+          <button id="confirmPointBtn" class="btn btn-confirm" type="button">
+            ✅ Confirmar este ponto (<span id="detailConfirmations">1</span>)
+          </button>
+        </div>
+      </section>
+
+      <section class="card list-panel">
+        <div class="list-header">
+          <h2>Últimos Pontos na RMR</h2>
+          <span class="hint">Toque para ver o ofício e o guia</span>
+        </div>
+        <div id="reportsList" class="reports-list"></div>
+      </section>
+    </aside>
+  </main>
+
+  <!-- Modal / Bottom Sheet de Registro em 3 Toques -->
+  <div id="reportModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="modalTitle">📸 Novo Ponto Crítico (3 toques)</h2>
+        <button id="closeModalBtn" class="icon-btn" type="button" aria-label="Fechar">✕</button>
+      </div>
+
+      <form id="reportForm" class="report-form">
+        <!-- Passo 1: Foto -->
+        <div class="form-step">
+          <label class="step-label">1. Foto do local (canal, barreira, mangue ou bueiro)</label>
+          <div class="photo-actions">
+            <label class="btn btn-primary file-label">
+              📷 Abrir Câmera / Foto
+              <input id="photoInput" type="file" accept="image/*" capture="environment" hidden />
+            </label>
+            <button id="useDemoPhotoBtn" class="btn btn-outline" type="button">
+              🖼️ Foto de Demo
+            </button>
+          </div>
+          <img id="photoPreview" class="photo-preview hidden" alt="Prévia da foto selecionada" />
+        </div>
+
+        <!-- Passo 2: Localização -->
+        <div class="form-step">
+          <label class="step-label" for="neighborhoodSelect">2. Onde fica este ponto?</label>
+          <div class="geo-row">
+            <select id="neighborhoodSelect" required></select>
+            <button id="useGpsBtn" class="btn btn-outline" type="button">📍 Meu GPS</button>
+          </div>
+          <small id="gpsStatus" class="gps-status">Coordenadas do bairro selecionadas.</small>
+        </div>
+
+        <!-- Passo 3: Categoria popular (opcional, ajuda no fallback) -->
+        <div class="form-step">
+          <label class="step-label">3. O que você está vendo? (opcional — a IA confirma)</label>
+          <div id="categoryHints" class="hint-grid"></div>
+          <textarea
+            id="notesInput"
+            rows="2"
+            maxlength="400"
+            placeholder="Ex.: Lixo travando a ponte do canal ou lona rasgada na barreira..."
+          ></textarea>
+        </div>
+
+        <button id="submitReportBtn" class="btn btn-primary btn-lg btn-block" type="submit">
+          🤖 Analisar Ponto com IA
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

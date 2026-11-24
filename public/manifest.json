@@ -1,0 +1,18 @@
+{
+  "name": "MangueVivo — Sentinela dos Canais",
+  "short_name": "MangueVivo",
+  "description": "Monitoramento preventivo de canais, mangues e barreiras da RMR com Visão Computacional.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b1715",
+  "theme_color": "#0f766e",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
