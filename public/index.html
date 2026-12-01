@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0f766e" />
-  <title>MangueVivo · Sentinela dos Canais (RMR)</title>
+  <title>MangueVivo · Antena na Lama (RMR)</title>
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
   <link
@@ -17,13 +17,20 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">
+    <button id="brandHomeBtn" class="brand brand-btn" type="button" aria-label="Voltar para o início">
       <img src="/icon.svg" alt="MangueVivo" class="brand-icon" />
       <div>
         <h1>MangueVivo</h1>
-        <p>Sentinela dos Canais · RMR</p>
+        <p>Sentinela dos Canais · Antena na Lama</p>
       </div>
-    </div>
+    </button>
+
+    <nav class="desktop-nav" aria-label="Navegação principal">
+      <button class="nav-tab active" data-view="home" type="button">🌿 Início</button>
+      <button class="nav-tab" data-view="map" type="button">🗺️ Mapa RMR</button>
+      <button id="topReportBtn" class="nav-tab nav-tab-cta" type="button">📸 Reportar</button>
+    </nav>
+
     <div class="status-group">
       <span id="connectionBadge" class="pill pill-online">● Online</span>
       <button id="syncQueueBtn" class="pill pill-queue hidden" type="button">
@@ -32,7 +39,142 @@
     </div>
   </header>
 
-  <main class="layout">
+  <!-- TELA 1: INÍCIO ILUSTRADO (MANGUE × MANGUEBEAT) -->
+  <main id="homeView" class="home-view">
+    <section class="hero-card">
+      <div class="hero-media">
+        <img
+          src="/assets/mangue-hero.jpg"
+          alt="Ilustração do ecossistema de mangue do Recife conectado ao movimento Manguebeat com antena na lama, garça, caranguejo e águas vivas"
+          class="hero-img"
+        />
+        <div class="hero-scrim"></div>
+      </div>
+
+      <div class="hero-content">
+        <span class="manguebeat-badge">📡 ANTENA NA LAMA · MANGUEBEAT + IA</span>
+        <h2>Cuidar do mangue e dos canais é proteger a sua rua.</h2>
+        <p>
+          Tire uma foto de um canal entupido, barreira com lona rasgada ou lixo no mangue.
+          Nossa IA diagnostica o risco em segundos, plota no mapa do Recife e gera o ofício pronto para a prefeitura.
+        </p>
+
+        <div class="hero-actions">
+          <button id="homeReportBtn" class="btn btn-primary btn-lg" type="button">
+            📸 Fotografar Risco Agora
+          </button>
+          <button id="goToMapBtn" class="btn btn-glass btn-lg" type="button">
+            🗺️ Explorar Mapa da RMR
+          </button>
+          <button id="homeDemoBtn" class="btn btn-accent" type="button" title="Simular envio ao vivo no palco">
+            🎬 Demo Palco
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="home-section">
+      <div class="section-heading">
+        <h3>Pulso Preventivo da RMR Agora</h3>
+        <button id="viewAllMapLink" class="link-btn" type="button">Ver todos no mapa →</button>
+      </div>
+      <div class="kpi-strip kpi-strip-home">
+        <div class="kpi-card kpi-teal">
+          <span class="kpi-emoji">📍</span>
+          <div>
+            <span class="kpi-label">Pontos Mapeados</span>
+            <strong id="homeKpiTotal">0</strong>
+          </div>
+        </div>
+        <div class="kpi-card kpi-critical">
+          <span class="kpi-emoji">🚨</span>
+          <div>
+            <span class="kpi-label">Risco Crítico</span>
+            <strong id="homeKpiCritical">0</strong>
+          </div>
+        </div>
+        <div class="kpi-card kpi-community">
+          <span class="kpi-emoji">🤝</span>
+          <div>
+            <span class="kpi-label">Confirmações Locais</span>
+            <strong id="homeKpiConfirmations">0</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="home-section">
+      <div class="section-heading">
+        <h3>O que você viu no seu bairro?</h3>
+        <span class="hint">Toque em um cartão para registrar em 3 cliques</span>
+      </div>
+
+      <div class="shortcut-grid">
+        <button class="shortcut-card shortcut-canal" data-shortcut-category="canal_entupido" type="button">
+          <span class="shortcut-icon">🌊</span>
+          <strong>Canal Entupido</strong>
+          <p>Lixo, garrafas PET ou entulho travando o escoamento do canal.</p>
+          <span class="shortcut-cta">Registrar ponto →</span>
+        </button>
+
+        <button class="shortcut-card shortcut-barreira" data-shortcut-category="barreira_risco" type="button">
+          <span class="shortcut-icon">⛰️</span>
+          <strong>Barreira / Lona</strong>
+          <p>Lona plástica rasgada, rachadura em muro ou solo exposto no morro.</p>
+          <span class="shortcut-cta">Registrar ponto →</span>
+        </button>
+
+        <button class="shortcut-card shortcut-mangue" data-shortcut-category="agressao_mangue" type="button">
+          <span class="shortcut-icon">🦀</span>
+          <strong>Agressão ao Mangue</strong>
+          <p>Descarte irregular, aterramento ou desmatamento na borda do mangue.</p>
+          <span class="shortcut-cta">Registrar ponto →</span>
+        </button>
+
+        <button class="shortcut-card shortcut-bueiro" data-shortcut-category="bueiro_obstruido" type="button">
+          <span class="shortcut-icon">🕳️</span>
+          <strong>Bueiro Obstruído</strong>
+          <p>Boca de lobo ou grelha fechada por sacolas antes da chuva cair.</p>
+          <span class="shortcut-cta">Registrar ponto →</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="home-section">
+      <div class="manguebeat-story-card">
+        <div class="story-header">
+          <span class="story-tag">🦀 Espírito Manguebeat · Zeladoria Cidadã</span>
+          <h3>Uma antena parabólica fincada na lama — agora no bolso da comunidade</h3>
+        </div>
+        <div class="steps-row">
+          <div class="mini-step">
+            <span class="step-num">1</span>
+            <div>
+              <strong>Fotografe no bairro</strong>
+              <p>Sem cadastro burocrático e com fila offline se a internet cair.</p>
+            </div>
+          </div>
+          <div class="mini-step">
+            <span class="step-num">2</span>
+            <div>
+              <strong>IA classifica em 3s</strong>
+              <p>Identifica gravidade, gera guia seguro em áudio e ofício técnico.</p>
+            </div>
+          </div>
+          <div class="mini-step">
+            <span class="step-num">3</span>
+            <div>
+              <strong>Pressão coletiva</strong>
+              <p>Vizinhos confirmam no mapa e cobram limpeza antes da chuva.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- TELA 2: MAPA INTERATIVO DA RMR + DETALHES -->
+  <main id="mapView" class="layout hidden">
     <section class="map-column">
       <div class="kpi-strip">
         <div class="kpi-card">
@@ -70,7 +212,7 @@
           <button id="openReportBtn" class="btn btn-primary btn-lg" type="button">
             📸 Registrar Ponto Crítico
           </button>
-          <button id="quickDemoBtn" class="btn btn-secondary" type="button" title="Simular envio ao vivo no palco">
+          <button id="quickDemoBtn" class="btn btn-accent" type="button" title="Simular envio ao vivo no palco">
             🎬 Demo Palco
           </button>
         </div>
@@ -133,6 +275,22 @@
     </aside>
   </main>
 
+  <!-- Barra de Navegação Inferior Mobile (App Nativo) -->
+  <nav class="bottom-nav" aria-label="Navegação mobile">
+    <button class="bottom-nav-item active" data-view="home" type="button">
+      <span class="bnav-icon">🌿</span>
+      <span>Início</span>
+    </button>
+    <button id="bottomReportBtn" class="bottom-nav-item bottom-nav-fab" type="button">
+      <span class="bnav-icon">📸</span>
+      <span>Reportar</span>
+    </button>
+    <button class="bottom-nav-item" data-view="map" type="button">
+      <span class="bnav-icon">🗺️</span>
+      <span>Mapa</span>
+    </button>
+  </nav>
+
   <!-- Modal / Bottom Sheet de Registro em 3 Toques -->
   <div id="reportModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="modal-sheet">
@@ -142,7 +300,6 @@
       </div>
 
       <form id="reportForm" class="report-form">
-        <!-- Passo 1: Foto -->
         <div class="form-step">
           <label class="step-label">1. Foto do local (canal, barreira, mangue ou bueiro)</label>
           <div class="photo-actions">
@@ -157,7 +314,6 @@
           <img id="photoPreview" class="photo-preview hidden" alt="Prévia da foto selecionada" />
         </div>
 
-        <!-- Passo 2: Localização -->
         <div class="form-step">
           <label class="step-label" for="neighborhoodSelect">2. Onde fica este ponto?</label>
           <div class="geo-row">
@@ -167,7 +323,6 @@
           <small id="gpsStatus" class="gps-status">Coordenadas do bairro selecionadas.</small>
         </div>
 
-        <!-- Passo 3: Categoria popular (opcional, ajuda no fallback) -->
         <div class="form-step">
           <label class="step-label">3. O que você está vendo? (opcional — a IA confirma)</label>
           <div id="categoryHints" class="hint-grid"></div>

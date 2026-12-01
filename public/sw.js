@@ -1,5 +1,13 @@
-const CACHE_NAME = 'manguevivo-v1';
-const APP_SHELL = ['/', '/index.html', '/styles.css', '/app.js', '/manifest.json', '/icon.svg'];
+const CACHE_NAME = 'manguevivo-v3';
+const APP_SHELL = [
+  '/',
+  '/index.html',
+  '/styles.css',
+  '/app.js',
+  '/manifest.json',
+  '/icon.svg',
+  '/assets/mangue-hero.jpg'
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

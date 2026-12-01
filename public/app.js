@@ -1,6 +1,7 @@
 const OFFLINE_QUEUE_KEY = 'manguevivo_offline_queue_v1';
 
 const state = {
+  activeView: 'home',
   meta: null,
   reports: [],
   activeSeverity: '',
@@ -15,6 +16,18 @@ const state = {
 };
 
 const els = {
+  homeView: document.getElementById('homeView'),
+  mapView: document.getElementById('mapView'),
+  brandHomeBtn: document.getElementById('brandHomeBtn'),
+  topReportBtn: document.getElementById('topReportBtn'),
+  bottomReportBtn: document.getElementById('bottomReportBtn'),
+  homeReportBtn: document.getElementById('homeReportBtn'),
+  goToMapBtn: document.getElementById('goToMapBtn'),
+  viewAllMapLink: document.getElementById('viewAllMapLink'),
+  homeDemoBtn: document.getElementById('homeDemoBtn'),
+  homeKpiTotal: document.getElementById('homeKpiTotal'),
+  homeKpiCritical: document.getElementById('homeKpiCritical'),
+  homeKpiConfirmations: document.getElementById('homeKpiConfirmations'),
   connectionBadge: document.getElementById('connectionBadge'),
   syncQueueBtn: document.getElementById('syncQueueBtn'),
   queueCount: document.getElementById('queueCount'),
@@ -60,6 +73,34 @@ function showToast(message) {
   els.toast.classList.remove('hidden');
   clearTimeout(showToast._timer);
   showToast._timer = setTimeout(() => els.toast.classList.add('hidden'), 3400);
+}
+
+function switchView(view) {
+  state.activeView = view;
+  const isHome = view === 'home';
+
+  els.homeView.classList.toggle('hidden', !isHome);
+  els.mapView.classList.toggle('hidden', isHome);
+
+  document.querySelectorAll('[data-view]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.view === view);
+  });
+
+  if (!isHome && state.map) {
+    // Corrige o cálculo de tamanho do Leaflet quando o container sai de display:none
+    setTimeout(() => {
+      state.map.invalidateSize();
+    }, 60);
+  }
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function selectCategoryHint(categoryId) {
+  state.draftCategoryHint = categoryId;
+  els.categoryHints.querySelectorAll('.hint-btn').forEach((btn) => {
+    btn.classList.toggle('selected', btn.dataset.category === categoryId);
+  });
 }
 
 function getOfflineQueue() {
@@ -121,9 +162,9 @@ async function syncOfflineQueue() {
 }
 
 function severityColor(severity) {
-  if (severity === 'critica') return '#ef4444';
-  if (severity === 'media') return '#f97316';
-  return '#eab308';
+  if (severity === 'critica') return '#dc2626';
+  if (severity === 'media') return '#ea580c';
+  return '#ca8a04';
 }
 
 function initMap(center) {
@@ -150,11 +191,19 @@ function getFilteredReports() {
 function renderReports() {
   const filtered = getFilteredReports();
 
-  els.kpiTotal.textContent = String(state.reports.length);
-  els.kpiCritical.textContent = String(state.reports.filter((r) => r.severity === 'critica').length);
-  els.kpiConfirmations.textContent = String(
+  const totalStr = String(state.reports.length);
+  const criticalStr = String(state.reports.filter((r) => r.severity === 'critica').length);
+  const confirmationsStr = String(
     state.reports.reduce((acc, r) => acc + (r.confirmations || 1), 0)
   );
+
+  els.kpiTotal.textContent = totalStr;
+  els.kpiCritical.textContent = criticalStr;
+  els.kpiConfirmations.textContent = confirmationsStr;
+
+  els.homeKpiTotal.textContent = totalStr;
+  els.homeKpiCritical.textContent = criticalStr;
+  els.homeKpiConfirmations.textContent = confirmationsStr;
 
   if (state.markersLayer) {
     state.markersLayer.clearLayers();
@@ -257,11 +306,7 @@ async function loadMetaAndReports() {
     .join('');
 
   els.categoryHints.querySelectorAll('.hint-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      els.categoryHints.querySelectorAll('.hint-btn').forEach((b) => b.classList.remove('selected'));
-      btn.classList.add('selected');
-      state.draftCategoryHint = btn.dataset.category;
-    });
+    btn.addEventListener('click', () => selectCategoryHint(btn.dataset.category));
   });
 
   await loadReports();
@@ -307,19 +352,15 @@ function generateDemoPhotoDataUrl() {
   canvas.height = 380;
   const ctx = canvas.getContext('2d');
 
-  // Céu nublado do Recife
-  ctx.fillStyle = '#475569';
+  ctx.fillStyle = '#38bdf8';
   ctx.fillRect(0, 0, 640, 140);
 
-  // Margens do canal
   ctx.fillStyle = '#64748b';
   ctx.fillRect(0, 140, 640, 240);
 
-  // Água barrenta do canal
   ctx.fillStyle = '#5c4d3c';
   ctx.fillRect(90, 155, 460, 225);
 
-  // Resíduos / garrafas obstruindo o canal
   const colors = ['#22c55e', '#38bdf8', '#facc15', '#f8fafc', '#ef4444'];
   for (let i = 0; i < 42; i += 1) {
     ctx.fillStyle = colors[i % colors.length];
@@ -328,8 +369,7 @@ function generateDemoPhotoDataUrl() {
     ctx.fillRect(x, y, 22, 12);
   }
 
-  // Tarja informativa de demo
-  ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+  ctx.fillStyle = 'rgba(15, 41, 37, 0.86)';
   ctx.fillRect(0, 325, 640, 55);
   ctx.fillStyle = '#f8fafc';
   ctx.font = 'bold 18px sans-serif';
@@ -338,12 +378,24 @@ function generateDemoPhotoDataUrl() {
   return canvas.toDataURL('image/jpeg', 0.85);
 }
 
-function openModal() {
+function openModal(preselectedCategory) {
+  if (preselectedCategory) {
+    selectCategoryHint(preselectedCategory);
+  }
   els.reportModal.classList.remove('hidden');
 }
 
 function closeModal() {
   els.reportModal.classList.add('hidden');
+}
+
+function triggerStageDemo() {
+  state.draftPhotoBase64 = generateDemoPhotoDataUrl();
+  els.photoPreview.src = state.draftPhotoBase64;
+  els.photoPreview.classList.remove('hidden');
+  els.notesInput.value = 'Acúmulo de plásticos e entulho travando o escoamento do canal antes da chuva.';
+  openModal('canal_entupido');
+  showToast('Modo Demo Palco pronto: clique em "Analisar Ponto com IA"!');
 }
 
 function bindEvents() {
@@ -353,6 +405,31 @@ function bindEvents() {
   });
   window.addEventListener('offline', renderConnectionState);
   els.syncQueueBtn.addEventListener('click', syncOfflineQueue);
+
+  // Navegação Início <-> Mapa
+  document.querySelectorAll('[data-view]').forEach((btn) => {
+    btn.addEventListener('click', () => switchView(btn.dataset.view));
+  });
+  els.brandHomeBtn.addEventListener('click', () => switchView('home'));
+  els.goToMapBtn.addEventListener('click', () => switchView('map'));
+  els.viewAllMapLink.addEventListener('click', () => switchView('map'));
+
+  // Atalhos de abertura do modal
+  els.homeReportBtn.addEventListener('click', () => openModal());
+  els.topReportBtn.addEventListener('click', () => openModal());
+  els.bottomReportBtn.addEventListener('click', () => openModal());
+  els.openReportBtn.addEventListener('click', () => openModal());
+  els.closeModalBtn.addEventListener('click', closeModal);
+  els.closeDetailBtn.addEventListener('click', () => els.detailPanel.classList.add('hidden'));
+
+  // 4 Cards visuais da tela inicial
+  document.querySelectorAll('[data-shortcut-category]').forEach((card) => {
+    card.addEventListener('click', () => openModal(card.dataset.shortcutCategory));
+  });
+
+  // Botões Demo Palco (Home e Mapa)
+  els.homeDemoBtn.addEventListener('click', triggerStageDemo);
+  els.quickDemoBtn.addEventListener('click', triggerStageDemo);
 
   document.querySelectorAll('.chip').forEach((chip) => {
     chip.addEventListener('click', () => {
@@ -368,24 +445,11 @@ function bindEvents() {
     renderReports();
   });
 
-  els.openReportBtn.addEventListener('click', openModal);
-  els.closeModalBtn.addEventListener('click', closeModal);
-  els.closeDetailBtn.addEventListener('click', () => els.detailPanel.classList.add('hidden'));
-
   els.useDemoPhotoBtn.addEventListener('click', () => {
     state.draftPhotoBase64 = generateDemoPhotoDataUrl();
     els.photoPreview.src = state.draftPhotoBase64;
     els.photoPreview.classList.remove('hidden');
     showToast('Foto de demonstração carregada!');
-  });
-
-  els.quickDemoBtn.addEventListener('click', () => {
-    state.draftPhotoBase64 = generateDemoPhotoDataUrl();
-    els.photoPreview.src = state.draftPhotoBase64;
-    els.photoPreview.classList.remove('hidden');
-    els.notesInput.value = 'Acúmulo de plásticos e entulho travando o escoamento do canal antes da chuva.';
-    openModal();
-    showToast('Modo Demo Palco pronto: clique em "Analisar Ponto com IA"!');
   });
 
   els.photoInput.addEventListener('change', async (e) => {
@@ -470,7 +534,8 @@ function bindEvents() {
       state.reports.unshift(data.report);
       renderReports();
       closeModal();
-      selectReport(data.report, true);
+      switchView('map');
+      setTimeout(() => selectReport(data.report, true), 90);
       showToast('🤖 Ponto analisado e plotado no mapa da RMR!');
       els.notesInput.value = '';
     } catch {
